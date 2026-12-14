@@ -1,0 +1,17 @@
+name = "room39"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+
+# Static site (the game UI). Anything that isn't a file in ./public falls through to the Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# One Durable Object per room code. SQLite-backed so it works on the free plan.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

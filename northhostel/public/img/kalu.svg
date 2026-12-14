@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7fd8"/><stop offset="1" stop-color="#f0b8d8"/></linearGradient></defs>
+<rect width="192" height="192" fill="url(#b)"/>
+<!-- wide round body, grey tee -->
+<path d="M4 192 C4 146 40 134 96 134 C152 134 188 146 188 192Z" fill="#3a3f5c" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M46 170 Q96 184 146 170" fill="none" stroke="#2a2d44" stroke-width="3"/>
+<g fill="#cfd3ef" opacity=".9"><rect x="80" y="156" width="8" height="8" rx="2"/><rect x="92" y="152" width="8" height="12" rx="2"/><rect x="104" y="158" width="8" height="8" rx="2"/></g>
+<!-- neck (short, thick) -->
+<path d="M72 116 L72 142 Q96 158 120 142 L120 116Z" fill="#6b3f26" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- ears -->
+<ellipse cx="46" cy="92" rx="8" ry="12" fill="#6b3f26" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="146" cy="92" rx="8" ry="12" fill="#6b3f26" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- round head with double chin -->
+<path d="M96 126 C136 134 146 112 146 88 C146 50 126 38 96 38 C66 38 46 50 46 88 C46 112 56 134 96 126Z" fill="#7d4a2e" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66 124 Q96 142 126 124" fill="none" stroke="#2a1608" stroke-width="2.5"/>
+<!-- short curly hair -->
+<path d="M48 78 C42 46 66 32 96 32 C126 32 150 46 144 78 C138 62 122 54 96 54 C70 54 54 62 48 78Z" fill="#17120f" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#17120f"><circle cx="64" cy="44" r="8"/><circle cx="82" cy="36" r="8"/><circle cx="102" cy="35" r="8"/><circle cx="122" cy="43" r="8"/></g>
+<!-- brows -->
+<path d="M64 76 Q76 70 86 75" fill="none" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M106 75 Q116 70 128 76" fill="none" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- eyes -->
+<ellipse cx="76" cy="88" rx="10" ry="11" fill="#fff" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4"/><ellipse cx="116" cy="88" rx="10" ry="11" fill="#fff" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4"/>
+<circle cx="78" cy="90" r="5" fill="#2a1608"/><circle cx="114" cy="90" r="5" fill="#2a1608"/><circle cx="80" cy="88" r="1.7" fill="#fff"/><circle cx="116" cy="88" r="1.7" fill="#fff"/>
+<!-- chubby cheeks + nose -->
+<ellipse cx="62" cy="108" rx="11" ry="9" fill="#a86a47" opacity=".7"/><ellipse cx="130" cy="108" rx="11" ry="9" fill="#a86a47" opacity=".7"/>
+<path d="M90 96 Q96 112 106 104 Q96 100 90 96Z" fill="#6b3f26" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4"/>
+<path d="M48 92 C48 134 70 150 96 150 C122 150 144 134 144 92 C138 108 130 112 122 114 Q96 100 70 114 C62 112 54 108 48 92Z" fill="#17120f" stroke="#2a1608" stroke-width="3" stroke-linejoin="round"/>
+<path d="M76 112 Q96 104 116 112 Q96 108 76 112Z" fill="#17120f"/>
+<!-- smile -->
+<path d="M76 118 Q96 134 118 118" fill="#7a1f2b" stroke="#2a1608" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M81 120 Q96 125 113 120 Q108 130 96 130 Q86 130 81 120Z" fill="#fff"/>
+</svg>

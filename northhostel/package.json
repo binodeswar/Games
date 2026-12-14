@@ -1,0 +1,15 @@
+{
+  "name": "room39",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Room No. 39 North Hostel - multiplayer 29 card game on Cloudflare Workers + Durable Objects",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/game.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

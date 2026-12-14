@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7de1"/><stop offset="1" stop-color="#8ec5ff"/></linearGradient></defs>
+<rect width="192" height="192" fill="url(#b)"/>
+<path d="M2 192 C2 146 40 134 96 134 C152 134 190 146 190 192Z" fill="#f2a516" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M70 136 L96 170 L122 136" fill="#3b6fb6" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M96 170 L96 192" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/>
+<path d="M72 116 L72 142 Q96 158 120 142 L120 116Z" fill="#e2a574" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<ellipse cx="45" cy="90" rx="8" ry="12" fill="#e2a574" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><ellipse cx="147" cy="90" rx="8" ry="12" fill="#e2a574" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M96 128 C138 134 148 112 148 88 C148 50 128 38 96 38 C64 38 44 50 44 88 C44 112 54 134 96 128Z" fill="#eab283" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<!-- black side-parted hair -->
+<path d="M46 80 C40 44 66 30 98 32 C130 34 152 48 146 80 C142 62 124 50 100 50 C78 50 56 58 46 80Z" fill="#17120f" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<ellipse cx="62" cy="112" rx="10" ry="8" fill="#d68f66" opacity=".55"/><ellipse cx="130" cy="112" rx="10" ry="8" fill="#d68f66" opacity=".55"/>
+<path d="M62 72 Q76 66 88 72" fill="none" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5"/><path d="M104 72 Q118 66 130 72" fill="none" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5"/>
+<ellipse cx="76" cy="88" rx="9" ry="10" fill="#fff"/><ellipse cx="116" cy="88" rx="9" ry="10" fill="#fff"/>
+<circle cx="77" cy="90" r="4.6" fill="#2a1608"/><circle cx="115" cy="90" r="4.6" fill="#2a1608"/>
+<!-- big round glasses -->
+<g fill="none" stroke="#111" stroke-width="4.5"><circle cx="76" cy="88" r="16"/><circle cx="116" cy="88" r="16"/><path d="M92 86 Q96 82 100 86"/><path d="M60 84 L46 80 M132 84 L146 80"/></g>
+<path d="M92 94 Q96 108 106 104 Q98 100 92 94Z" fill="#d68f66" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4"/>
+<!-- full beard + moustache -->
+<path d="M46 94 C44 138 68 156 96 156 C124 156 148 138 146 94 C142 112 134 116 124 116 C112 108 80 108 68 116 C58 116 50 112 46 94Z" fill="#17120f" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/>
+<path d="M72 112 Q96 100 120 112 Q96 118 72 112Z" fill="#17120f" stroke="#2a1608" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4"/>
+<path d="M80 124 Q96 136 112 124 Q96 130 80 124Z" fill="#7a1f2b"/>
+<path d="M84 125 Q96 130 108 125 Q104 131 96 131 Q88 131 84 125Z" fill="#fff"/>
+</svg>

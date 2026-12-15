@@ -185,6 +185,12 @@ export class Room extends DurableObject {
       case 'trump':
         error = G.applyTrump(g, seat, m.suit, now);
         break;
+      case 'double':
+        error = G.applyDouble(g, seat, m.call === true, now);
+        break;
+      case 're':
+        error = G.applyRe(g, seat, m.call === true, now);
+        break;
       case 'play':
         error = G.applyPlay(g, seat, m.card, now, m.signal === true);
         break;

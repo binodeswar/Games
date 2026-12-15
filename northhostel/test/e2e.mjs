@@ -16,7 +16,7 @@ class Phone {
       this.ws.onmessage = (e) => {
         if (e.data === 'pong') return;
         const m = JSON.parse(e.data);
-        if (m.type === 'state') { this.st = m; this.act(); }
+        if (m.type === 'state') { this.st = m; (this.seen ||= []).push([m.phase, m.hand.length, m.trick.length]); this.act(); }
         else if (m.type === 'error') this.errors.push(m.message);
         else if (m.type === 'chat') this.chats.push(m);
       };
@@ -29,6 +29,8 @@ class Phone {
     if (this.lastKey === k) return; this.lastKey = k;
     if (s.phase === 'bidding') this.send(Math.random() < 0.5 ? { type: 'bid', pass: true } : { type: 'bid', amount: s.bidding.minBid });
     else if (s.phase === 'trump') this.send({ type: 'trump', suit: 'HSDC'[Math.floor(Math.random() * 4)] });
+    else if (s.phase === 'double') this.send({ type: 'double', call: this.dbl === true });
+    else if (s.phase === 're') this.send({ type: 're', call: true });
     else if (s.phase === 'play') this.send({ type: 'play', card: s.hand[s.legal[0]] });
   }
   waitFor(fn, ms = 20000) {
@@ -66,7 +68,12 @@ a.auto = b.auto = true;
 a.send({ type: 'start' });
 await a.waitFor((s) => s.phase !== 'lobby');
 assert(a.st.seats.length === 4 && a.st.seats.every(Boolean), 'bots fill empty seats');
-assert(a.st.hand.length === 6, 'six cards each at 4 players');
+assert(a.st.phase === 'bidding' && a.st.hand.length === 4, 'only four cards are dealt before bidding/trump');
+assert(a.st.bidding.minBid === (a.st.bidding.highest ? a.st.bidding.highest.amount + 1 : 16) && (!a.st.bidding.highest || a.st.bidding.highest.amount >= 16), 'bidding opens at 16');
+await a.waitFor((s) => s.phase === 'play');
+const firstPlay = a.seen.find(([ph]) => ph === 'play');
+assert(firstPlay[1] === 6 && firstPlay[2] === 0, 'remaining cards dealt once trump is chosen (6 cards at 4 players)');
+assert(a.seen.filter(([ph]) => ph === 'bidding' || ph === 'trump').every(([, n]) => n === 4), 'only 4 cards visible during bidding and trump');
 assert(!JSON.stringify(b.st).includes(a.token), 'no tokens leak');
 
 // a late joiner is refused

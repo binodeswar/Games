@@ -3,7 +3,7 @@
 // ticks, and broadcasts views of it. Nothing here touches Cloudflare APIs.
 
 import {
-  SUITS, POINTS, MIN_BID, MAX_BID, createDeck, shuffle, sortHand, teamOf,
+  SUITS, JOKER, POINTS, MIN_BID, MAX_BID, FIRST_DEAL, TOTAL_POINTS, createDeck, shuffle, sortHand, teamOf,
   legalIndexes, trickWinner, trickPoints, cardPower, rankValue, scoreHand, matchWinner, LAST_TRICK_BONUS,
 } from './rules.js';
 
@@ -40,12 +40,15 @@ export function newGame(code, now, maxPlayers = 6) {
     created: now,
     active: now,
     maxPlayers: maxPlayers === 4 ? 4 : 6,
-    phase: 'lobby', // lobby | bidding | trump | play | handover | matchover
+    phase: 'lobby', // lobby | bidding | trump | double | re | play | handover | matchover
     seats: Array(6).fill(null),
     dealer: -1,
     hands: [],
+    rest: [],        // cards not dealt yet (server-only): handed out after trump is chosen
     bidding: null,
     bid: null,       // { seat, amount }
+    stakes: { mult: 1, doubledBy: null, reBy: null }, // x1 normal, x2 Double, x4 Re-Double
+    dblQueue: [],    // opponents still to be asked about Double
     trump: null,
     trumpRevealed: false, // trump stays secret until a player who cannot follow suit asks for it
     revealedBy: null,
@@ -163,7 +166,12 @@ export function dealHand(g, now, rnd = Math.random) {
   const per = 24 / n;
   g.dealer = (g.dealer + 1) % n;
   const deck = shuffle(createDeck(), rnd);
-  g.hands = Array.from({ length: n }, (_, i) => sortHand(deck.slice(i * per, (i + 1) * per)));
+  // Two-stage deal: everyone gets their first 4 cards now (bidding + trump happen on these);
+  // the remaining cards stay in g.rest, hidden, until the trump suit has been chosen.
+  const first = Math.min(FIRST_DEAL, per);
+  const cut = (i) => deck.slice(i * per, (i + 1) * per);
+  g.hands = Array.from({ length: n }, (_, i) => sortHand(cut(i).slice(0, first)));
+  g.rest = Array.from({ length: n }, (_, i) => cut(i).slice(first));
   g.phase = 'bidding';
   g.bidding = {
     highest: null,
@@ -171,6 +179,8 @@ export function dealHand(g, now, rnd = Math.random) {
     last: Array(n).fill(null), // last action per seat: 'pass' | number
   };
   g.bid = null;
+  g.stakes = { mult: 1, doubledBy: null, reBy: null };
+  g.dblQueue = [];
   g.trump = null;
   g.trumpRevealed = false;
   g.revealedBy = null;
@@ -243,11 +253,54 @@ function finishBidding(g, now) {
 export function applyTrump(g, seat, suit, now) {
   if (g.phase !== 'trump') return 'Not choosing trump now';
   if (g.turn !== seat) return 'Only the bidder picks trump';
-  if (!SUITS.includes(suit)) return 'Pick a suit';
+  if (!SUITS.includes(suit) && suit !== JOKER) return 'Pick a suit or the Joker';
   g.trump = suit;
+  // Next: the opponents look at their first four cards and may call Double, one after another.
+  const bidTeam = teamOf(g.bid.seat);
+  g.dblQueue = [];
+  for (let s = nextSeat(g, g.bid.seat); g.dblQueue.length < g.maxPlayers / 2; s = nextSeat(g, s)) {
+    if (teamOf(s) !== bidTeam) g.dblQueue.push(s);
+  }
+  g.phase = 'double';
+  setTurn(g, g.dblQueue[0], now);
+  return null;
+}
+
+/* ---------------------------- double / re-double ----------------------- */
+
+// An opponent of the trump-chooser calls Double (x2) or declines. Optional, once per hand.
+export function applyDouble(g, seat, call, now) {
+  if (g.phase !== 'double') return 'Doubling is not open now';
+  if (g.turn !== seat || g.dblQueue[0] !== seat) return 'Not your turn';
+  if (call) {
+    g.stakes = { mult: 2, doubledBy: seat, reBy: null };
+    g.dblQueue = [];
+    g.phase = 're';
+    setTurn(g, g.bid.seat, now); // the trump-chooser may answer with Re
+    return null;
+  }
+  g.dblQueue.shift();
+  if (g.dblQueue.length) setTurn(g, g.dblQueue[0], now);
+  else startPlay(g, now);
+  return null;
+}
+
+// The trump-chooser answers a Double with Re (x4), or accepts the x2 stakes.
+export function applyRe(g, seat, call, now) {
+  if (g.phase !== 're' || g.stakes.mult !== 2) return 'There is no Double to answer';
+  if (g.turn !== seat || g.bid.seat !== seat) return 'Only the trump-chooser can answer a Double';
+  if (call) g.stakes = { ...g.stakes, mult: 4, reBy: seat };
+  startPlay(g, now);
+  return null;
+}
+
+// Only now (after trump, Double and Re are settled) are the remaining cards dealt.
+function startPlay(g, now) {
+  g.hands = g.hands.map((h, i) => sortHand(h.concat(g.rest[i] || [])));
+  g.rest = g.hands.map(() => []);
+  g.dblQueue = [];
   g.phase = 'play';
   setTurn(g, nextSeat(g, g.dealer), now);
-  return null;
 }
 
 /* -------------------------------- play --------------------------------- */
@@ -324,7 +377,7 @@ export function collectTrick(g, now) {
 function finishHand(g) {
   g.trumpRevealed = true; // everyone sees it in the result
   g.mustTrump = null;
-  const res = scoreHand({ bidderSeat: g.bid.seat, bid: g.bid.amount, teamPoints: g.teamPoints });
+  const res = scoreHand({ bidderSeat: g.bid.seat, bid: g.bid.amount, teamPoints: g.teamPoints, mult: (g.stakes && g.stakes.mult) || 1 });
   g.matchScore.A += res.delta.A;
   g.matchScore.B += res.delta.B;
   g.seats.forEach((s, i) => {
@@ -335,6 +388,7 @@ function finishHand(g) {
     bidder: g.bid.seat,
     bid: g.bid.amount,
     trump: g.trump,
+    stakes: { ...(g.stakes || { mult: 1, doubledBy: null, reBy: null }) },
     teamPoints: { ...g.teamPoints },
     matchScore: { ...g.matchScore },
   };
@@ -400,6 +454,16 @@ function bestSuit(hand) {
   return best;
 }
 
+// Joker (no trump) suits a hand of scattered top cards with no long, strong suit.
+function botTrumpChoice(hand) {
+  const best = bestSuit(hand);
+  const st = suitStats(hand);
+  const tops = hand.filter((c) => c.rank === 'J' || c.rank === '9' || c.rank === 'A').length;
+  const longest = Math.max(...SUITS.map((x) => st[x].n));
+  if (tops >= 3 && longest <= 2 && best.score < 8) return JOKER;
+  return best.suit;
+}
+
 // Also used to auto-play humans whose timer ran out or who are away.
 export function botAct(g, seat, now) {
   const hand = g.hands[seat];
@@ -411,7 +475,20 @@ export function botAct(g, seat, now) {
     return applyBid(g, seat, ok ? want : 'pass', now);
   }
   if (g.phase === 'trump') {
-    return applyTrump(g, seat, bestSuit(hand).suit, now);
+    return applyTrump(g, seat, botTrumpChoice(hand), now);
+  }
+  if (g.phase === 'double') {
+    // Never double on behalf of a human who timed out; only real bots decide for themselves.
+    const bot = g.seats[seat].bot;
+    const strong = hand.reduce((a, c) => a + POINTS[c.rank], 0);
+    return applyDouble(g, seat, bot && (strong >= 7 || (strong >= 6 && g.bid.amount >= 18)), now);
+  }
+  if (g.phase === 're') {
+    const bot = g.seats[seat].bot;
+    const st = suitStats(hand)[g.trump];
+    const tops = hand.filter((c) => c.rank === 'J' || c.rank === '9').length;
+    const strong = st ? st.n >= 3 && (st.hasJ || st.pts >= 4) : tops >= 3; // Joker: needs top cards everywhere
+    return applyRe(g, seat, bot && strong, now);
   }
   if (g.phase === 'play') {
     // Real players are never made to reveal trump by the auto-player; bots decide for themselves.
@@ -431,6 +508,14 @@ function botWantsReveal(g, seat) {
   return trickPoints(g.trick) > 0 || Math.random() < 0.4; // gamble that a cut will help
 }
 
+// Points my team still needs this hand (bidders: reach the bid; defenders: set the bid).
+function pointsNeeded(g, seat) {
+  const mine = teamOf(seat);
+  const have = g.teamPoints[mine];
+  if (!g.bid) return Infinity;
+  return teamOf(g.bid.seat) === mine ? g.bid.amount - have : TOTAL_POINTS - g.bid.amount + 1 - have;
+}
+
 function pickCard(g, seat) {
   const hand = g.hands[seat];
   const legal = legalFor(g, seat);
@@ -438,7 +523,10 @@ function pickCard(g, seat) {
   const trump = knownTrump(g, seat); // what I know (bidder knows early)
   const live = activeTrump(g);       // what actually counts right now
   const pts = (i) => POINTS[hand[i].rank];
+  const isTrump = (i) => !!trump && hand[i].suit === trump;
   const byPtsAsc = (a, b) => pts(a) - pts(b) || rankValue(hand[a].rank) - rankValue(hand[b].rank);
+  // Cheapest throw-away: low points first, and keep trump cards back whenever possible.
+  const byDiscard = (a, b) => (isTrump(a) - isTrump(b)) || byPtsAsc(a, b);
 
   if (!g.trick.length) {
     // Leading: cash a Jack if holding one, otherwise lead low from a non-trump suit.
@@ -450,25 +538,47 @@ function pickCard(g, seat) {
   }
 
   const led = g.trick[0].card.suit;
+  const power = (c) => cardPower(c, live, led);
   const cur = trickWinner(g.trick, live);
+  const curPower = power(cur.card);
   const partnerWinning = teamOf(cur.seat) === teamOf(seat);
   const lastToPlay = g.trick.length === g.maxPlayers - 1;
-  const beats = legal.filter(
-    (i) => cardPower(hand[i], live, led) > cardPower(cur.card, live, led)
-  );
 
   if (partnerWinning) {
-    const safe = lastToPlay || cur.card.rank === 'J';
-    const sorted = legal.slice().sort(byPtsAsc);
-    return safe ? sorted[sorted.length - 1] : sorted[0]; // feed points to a safe partner
+    // Never overtake my own partner: only cards that do not beat him are candidates.
+    // (If every legal card beats him, I am forced, so use the weakest of them.)
+    const under = legal.filter((i) => power(hand[i]) < curPower);
+    if (!under.length) return legal.slice().sort((a, b) => power(hand[a]) - power(hand[b]))[0];
+    // Feed him points only if his win is safe; otherwise throw the cheapest card.
+    const safe = lastToPlay || (cur.card.rank === 'J' && (!live || cur.card.suit === live));
+    const pool = under.filter((i) => !isTrump(i));
+    const cands = pool.length ? pool : under; // do not burn trump on a trick we already own
+    const sorted = cands.slice().sort(byPtsAsc);
+    return safe ? sorted[sorted.length - 1] : sorted[0];
   }
-  if (beats.length) {
-    // Win as cheaply as possible.
-    return beats.slice().sort(
-      (a, b) => cardPower(hand[a], live, led) - cardPower(hand[b], live, led)
-    )[0];
-  }
-  return legal.slice().sort(byPtsAsc)[0];
+
+  const beats = legal
+    .filter((i) => power(hand[i]) > curPower)
+    .sort((a, b) => power(hand[a]) - power(hand[b]));
+  if (!beats.length) return legal.slice().sort(byDiscard)[0];
+
+  // Winning with a card of the led suit costs nothing special: do it, as cheaply as possible.
+  const noTrumpNeeded = beats.filter((i) => !live || hand[i].suit !== live);
+  if (noTrumpNeeded.length) return noTrumpNeeded[0];
+
+  // The only way to win is with a trump. Is the trick worth a trump?
+  const lastTrick = hand.length === 1;
+  const trickPts = trickPoints(g.trick) + (lastTrick ? LAST_TRICK_BONUS : 0);
+  const need = pointsNeeded(g, seat);
+  const remaining = TOTAL_POINTS - g.teamPoints.A - g.teamPoints.B;
+  const tight = need > 0 && remaining - need <= 3; // we can hardly afford to lose any more points
+  const overTrump = cur.card.suit === live;        // an opponent already holds the trick with a trump
+  let worth;
+  if (need <= 0) worth = false; // our target is already secured: save the trumps
+  else if (overTrump) worth = trickPts >= 3 || (lastToPlay && trickPts >= 2) || (tight && trickPts >= 1);
+  else worth = trickPts >= 2 || (lastToPlay && trickPts >= 1) || (tight && trickPts >= 1);
+  if (worth) return beats[0]; // lowest trump that actually wins
+  return legal.slice().sort(byDiscard)[0];
 }
 
 /* -------------------------------- views -------------------------------- */
@@ -510,6 +620,7 @@ export function viewFor(g, seat, connected, now) {
       ? { highest: g.bidding.highest, passed: g.bidding.passed, last: g.bidding.last, minBid: minBidFor(g), maxBid: MAX_BID }
       : null,
     bid: g.bid,
+    stakes: g.stakes,
     // The suit is secret: only the bidder sees it until it has been revealed.
     trump: g.trump && (g.trumpRevealed || (g.bid && g.bid.seat === you)) ? g.trump : null,
     trumpRevealed: g.trumpRevealed,

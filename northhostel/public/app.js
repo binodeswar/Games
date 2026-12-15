@@ -23,14 +23,14 @@ const CHAT = [
   { t: 'Bhala khela!', lang: 'or', say: 'ଭଲ ଖେଳ!', hi: 'भला खेला!', rate: 0.95, pitch: 0.9 },
 ];
 const LANG_TAG = { or: 'ଓଡ଼ିଆ', hi: 'हिंदी', en: 'EN' };
-const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
+const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣', JK: '🃏' };
 const POINTS = { J: 3, '9': 2, A: 1, '10': 1, K: 0, Q: 0 };
 
 const $app = document.getElementById('app');
 const S = {
   screen: 'landing', char: null, st: null, ws: null, code: null, offset: 0,
   token: null, leaving: false, tries: 0, fails: 0, opened: false, retry: null,
-  codeInput: '', bidAmt: 14, trumpPick: null, chatOpen: false, menuOpen: false, setOpen: false, lb: false,
+  codeInput: '', bidAmt: 16, trumpPick: null, chatOpen: false, menuOpen: false, setOpen: false, lb: false,
   bubbles: {}, hbTimer: null, sizeOpen: false, fx: null, longFiredAt: 0, voice: true,
 };
 
@@ -300,14 +300,23 @@ function stateEffects(prev, m) {
   }
 }
 
+const nameOfIn = (m, i) => (m.seats[i] ? m.seats[i].name : 'Someone');
 function onServer(m) {
   if (m.type === 'state') {
     const prev = S.st;
     stateEffects(prev, m);
+    const pm = (prev && prev.stakes && prev.stakes.mult) || 1, nm = (m.stakes && m.stakes.mult) || 1;
+    if (nm > pm && m.phase !== 'lobby') {
+      const who = nm >= 4 ? m.stakes.reBy : m.stakes.doubledBy;
+      toast(`${nameOfIn(m, who)} called ${nm >= 4 ? 'RE-DOUBLE ×4!' : 'DOUBLE ×2!'}`);
+      try { sfx.turn(); } catch {}
+    }
     S.st = m; S.offset = m.now - Date.now();
-    if (m.bidding && S.bidAmt < m.bidding.minBid) S.bidAmt = m.bidding.minBid;
+    // A fresh bidding round (or a new turn in it) always starts the stepper at the minimum,
+    // never at whatever amount was left over from the previous hand.
+    if (m.phase === 'bidding' && m.bidding && (!prev || prev.phase !== 'bidding' || prev.turn !== m.turn || prev.dealer !== m.dealer)) S.bidAmt = m.bidding.minBid;
+    else if (m.bidding && S.bidAmt < m.bidding.minBid) S.bidAmt = m.bidding.minBid;
     if (!prev || prev.phase !== m.phase || prev.turn !== m.turn) { S.trumpPick = null; S.chatOpen = false; }
-    if (prev && prev.phase === 'bidding' && m.phase === 'bidding' && prev.turn !== m.turn) S.bidAmt = m.bidding.minBid;
     if (m.you >= 0) {
       const me = m.seats[m.you];
       if (me && me.character !== S.char) { S.char = me.character; try { localStorage.setItem('r39_char', S.char); } catch {} }
@@ -465,10 +474,16 @@ function gameHTML() {
   else if (st.phase === 'trump') trumpInfo = '<div class="tsuit">🔒</div>Choosing trump';
   else if (st.trumpRevealed) {
     const by = st.revealedBy !== null && st.revealedBy !== undefined ? ` · asked by ${nameOf(st.revealedBy)}` : '';
-    trumpInfo = `<div class="tsuit ${st.trump}">${SUIT[st.trump]}</div>Trump${by}<br>${esc(bidTxt)}`;
+    trumpInfo = st.trump === 'JK'
+      ? `<div class="tsuit">🃏</div>Joker – no trump${by}<br>${esc(bidTxt)}`
+      : `<div class="tsuit ${st.trump}">${SUIT[st.trump]}</div>Trump${by}<br>${esc(bidTxt)}`;
   } else if (st.trump) trumpInfo = `<div class="tsuit ${st.trump}">${SUIT[st.trump]}<small>🔒</small></div>Secret – only you see it<br>${esc(bidTxt)}`;
   else trumpInfo = `<div class="tsuit">🔒</div>Trump is hidden<br>${esc(bidTxt)}`;
 
+  if (st.stakes && st.stakes.mult > 1) {
+    const re = st.stakes.mult >= 4;
+    trumpInfo += `<div class="stakes ${re ? 're' : ''}">${re ? 'RE ×4' : 'DOUBLE ×2'}</div>`;
+  } else if (st.phase === 'double') trumpInfo += '<div class="stakes soft">Double round</div>';
   const ta = st.teamPoints.A, tb = st.teamPoints.B;
   const handArr = st.hand;
   const mustCut = st.revealedBy === you && myTurn && st.phase === 'play' && st.legal.length < handArr.length && st.legal.every((i) => handArr[i].suit === st.trump);
@@ -482,9 +497,9 @@ function gameHTML() {
   } else if (mustCut) {
     pill = `<div class="pill me">You asked – play a ${SUIT[st.trump]} trump!</div>`;
   } else if (myTurn) {
-    pill = `<div class="pill me">${st.phase === 'play' ? 'Your turn – play a card' : st.phase === 'bidding' ? 'Your bid!' : 'Pick trump!'}</div>`;
+    pill = `<div class="pill me">${st.phase === 'play' ? 'Your turn – play a card' : st.phase === 'bidding' ? 'Your bid!' : st.phase === 'double' ? 'Double?' : st.phase === 're' ? 'Re-Double?' : 'Pick trump!'}</div>`;
   } else if (st.turn !== null && st.turn !== undefined) {
-    const verb = st.phase === 'bidding' ? 'is bidding' : st.phase === 'trump' ? 'is choosing trump' : 'turn';
+    const verb = st.phase === 'bidding' ? 'is bidding' : st.phase === 'trump' ? 'is choosing trump' : st.phase === 'double' ? 'is deciding on Double' : st.phase === 're' ? 'is answering the Double' : 'turn';
     pill = `<div class="pill">⏳ ${esc(nameOf(st.turn))}${st.phase === 'play' ? "'s turn…" : ' ' + verb + '…'}</div>`;
   } else pill = '<div class="pill">…</div>';
 
@@ -494,6 +509,7 @@ function gameHTML() {
     return cardHTML(c, cls, `data-act="play-card" data-i="${i}"`);
   }).join('');
 
+  const dock = dockHTML(); // sits above the hand (in the layout), so your cards stay visible while you bid
   return `<div class="screen game">
     <div class="hdr">
       <div class="tscore A"><small>Team A</small><b>${st.matchScore.A}</b>${st.phase !== 'bidding' ? `<small>${ta} pts</small>` : ''}</div>
@@ -503,9 +519,10 @@ function gameHTML() {
       <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
     </div>
     <div class="table"><div class="felt"><div class="mid">Room #${esc(st.code)}</div></div>${played}${seats}</div>
-    <div class="bar">${pill}</div>
+    ${dock ? '' : `<div class="bar">${pill}</div>`}
+    ${dock}
     <div class="hand">${hand}</div>
-    ${dockHTML()}${S.chatOpen ? chatHTML() : ''}${S.menuOpen ? menuHTML() : ''}${resultHTML()}${S.lb ? leaderboardHTML() : ''}
+    ${S.chatOpen ? chatHTML() : ''}${S.menuOpen ? menuHTML() : ''}${resultHTML()}${S.lb ? leaderboardHTML() : ''}
   </div>`;
 }
 
@@ -529,10 +546,22 @@ function dockHTML() {
       <div class="two"><button class="btn ghost" style="font-size:20px;padding:14px" data-act="pass">Pass</button><button class="btn yellow" data-act="bid">Bid ${v}</button></div></div></div>`;
   }
   if (st.phase === 'trump') {
-    const suits = ['S', 'H', 'D', 'C'].map((s) => `<button class="${s} ${S.trumpPick === s ? 'on' : ''}" data-act="suit" data-s="${s}">${SUIT[s]}</button>`).join('');
+    const suits = ['S', 'H', 'D', 'C'].map((s) => `<button class="${s} ${S.trumpPick === s ? 'on' : ''}" data-act="suit" data-s="${s}">${SUIT[s]}</button>`).join('')
+      + `<button class="JK joker ${S.trumpPick === 'JK' ? 'on' : ''}" data-act="suit" data-s="JK">🃏 Joker <small>no trump · highest card of the led suit wins</small></button>`;
     return `<div class="dock"><div class="panel">${dockHeader(`You won the bid at ${st.bid.amount}`)}
       <h3>Choose Trump</h3><div class="suits">${suits}</div>
       <button class="btn yellow" data-act="trump" ${S.trumpPick ? '' : 'disabled'}>Confirm</button></div></div>`;
+  }
+  if (st.phase === 'double') {
+    return `<div class="dock"><div class="panel">${dockHeader('Opponents’ call')}
+      <h3>Double?</h3><div class="sub" style="text-align:center;margin:-6px 0 8px">${esc(nameOf(st.bid.seat))} bid ${st.bid.amount} and named trump. Happy with your 4 cards? Double the stakes to ×2 — win +2, lose −2.</div>
+      <div class="two"><button class="btn ghost" style="font-size:20px;padding:14px" data-act="nodouble">No thanks</button><button class="btn yellow" data-act="double">Double ×2</button></div></div></div>`;
+  }
+  if (st.phase === 're') {
+    const by = st.stakes.doubledBy;
+    return `<div class="dock"><div class="panel">${dockHeader('You were doubled!')}
+      <h3>Re-Double?</h3><div class="sub" style="text-align:center;margin:-6px 0 8px">${esc(nameOf(by))} called Double. Call Re for ×4 — win +4, lose −4 — or accept ×2.</div>
+      <div class="two"><button class="btn ghost" style="font-size:20px;padding:14px" data-act="nore">Accept ×2</button><button class="btn yellow" data-act="re">Re ×4</button></div></div></div>`;
   }
   return '';
 }
@@ -564,14 +593,16 @@ function resultHTML() {
   const r = st.handResult, over = st.phase === 'matchover';
   const fmt = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '+0');
   let title, crown = '👑';
+  const mult = r.mult || 1;
+  const stakeTxt = mult >= 4 ? ' · RE-DOUBLED ×4' : mult === 2 ? ' · DOUBLED ×2' : '';
   if (over) title = `Team ${st.winner} Wins the Match!`;
   else if (r.made) title = `Team ${r.bidTeam} Wins!`;
-  else { title = 'Bid Failed!'; crown = '💥'; }
+  else { title = mult > 1 ? `Bid Failed! ×${mult}` : 'Bid Failed!'; crown = '💥'; }
   const team = (t) => {
     const avs = st.seats.filter((s) => s.team === t).map((s) => img(s.character)).join('');
     return `<div class="t ${t}"><div>${avs}</div><div class="sc">Team ${t} ${fmt(r.delta[t])}</div><div class="sub">${r.teamPoints[t]} pts · total ${st.matchScore[t]}</div></div>`;
   };
-  const line = `${esc(nameOf(r.bidder))} bid ${r.bid} (${SUIT[r.trump]}) and Team ${r.bidTeam} scored ${r.teamPoints[r.bidTeam]}`;
+  const line = `${esc(nameOf(r.bidder))} bid ${r.bid} (${SUIT[r.trump]}) and Team ${r.bidTeam} scored ${r.teamPoints[r.bidTeam]}${stakeTxt}`;
   return `<div class="modal"><div class="panel"><span class="crown">${crown}</span><div class="banner">${title}</div>
     <div class="sub">${line}</div><div class="res">${team('A')}${team('B')}</div>
     <div class="two"><button class="btn ghost" data-act="lb-open">🏆 Board</button>
@@ -608,6 +639,10 @@ $app.addEventListener('click', (e) => {
     case 'closesize': S.sizeOpen = false; render(); break;
     case 'size': S.sizeOpen = false; createRoom(+d.n); break;
     case 'reveal': send({ type: 'reveal' }); break;
+    case 'double': send({ type: 'double', call: true }); break;
+    case 'nodouble': send({ type: 'double', call: false }); break;
+    case 're': send({ type: 're', call: true }); break;
+    case 'nore': send({ type: 're', call: false }); break;
     case 'voice': S.voice = !S.voice; try { localStorage.setItem('r39_voice', S.voice ? '1' : '0'); } catch {} render(); break;
     case 'join': joinRoom(S.codeInput); break;
     case 'ready': send({ type: 'ready', ready: !st.seats[st.you].ready }); break;

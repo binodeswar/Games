@@ -2,6 +2,8 @@
 // No Cloudflare APIs in here so it can be unit-tested with plain Node.
 
 export const SUITS = ['S', 'H', 'D', 'C'];
+// The bidder may also name the Joker as trump = no trump suit at all: the highest card of the suit led wins.
+export const JOKER = 'JK';
 
 // Strongest first. In 29 the order is J, 9, A, 10, K, Q.
 export const RANK_ORDER = ['J', '9', 'A', '10', 'K', 'Q'];
@@ -10,7 +12,8 @@ export const TOTAL_CARD_POINTS = 28;
 export const LAST_TRICK_BONUS = 1; // the extra point that makes it 29
 export const TOTAL_POINTS = TOTAL_CARD_POINTS + LAST_TRICK_BONUS;
 
-export const MIN_BID = 14;
+export const MIN_BID = 16;
+export const FIRST_DEAL = 4; // cards each player gets before bidding / trump; the rest follow once trump is chosen
 export const MAX_BID = 29;
 export const MATCH_TARGET = 6;
 
@@ -74,13 +77,21 @@ export function trickPoints(trick) {
   return trick.reduce((s, t) => s + (POINTS[t.card.rank] || 0), 0);
 }
 
-// Bidding team scores +1 if it reaches its bid, otherwise -1.
-export function scoreHand({ bidderSeat, bid, teamPoints }) {
+// Normally the bidding team scores +1 if it reaches its bid, otherwise -1 (the other team is untouched).
+// After a Double (x2) or Re-Double (x4) both sides are at stake: the winning team gets +mult and the
+// losing team -mult, where "winning" still means the bidding team reached its bid or did not.
+export function scoreHand({ bidderSeat, bid, teamPoints, mult = 1 }) {
   const bidTeam = teamOf(bidderSeat);
   const made = teamPoints[bidTeam] >= bid;
   const delta = { A: 0, B: 0 };
-  delta[bidTeam] = made ? 1 : -1;
-  return { bidTeam, made, delta };
+  if (mult <= 1) {
+    delta[bidTeam] = made ? 1 : -1;
+  } else {
+    const other = bidTeam === 'A' ? 'B' : 'A';
+    delta[made ? bidTeam : other] = mult;
+    delta[made ? other : bidTeam] = -mult;
+  }
+  return { bidTeam, made, delta, mult };
 }
 
 // First team to +6 wins; a team at -6 loses (other team wins).

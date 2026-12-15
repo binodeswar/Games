@@ -343,3 +343,29 @@ html,body{background:#080b20}
 .landing .btn.shine:after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,#0000,#ffffff88,#0000);animation:shine 3.2s ease-in-out infinite}
 @keyframes floaty{50%{transform:translateY(-16px) rotate(8deg)}}
 @keyframes shine{0%,55%{left:-80px}100%{left:120%}}
+
+/* Double / Re-Double */
+.stakes{display:inline-block;margin-top:3px;font-family:var(--head);font-size:12px;letter-spacing:1px;padding:1px 10px;border-radius:99px;background:linear-gradient(#ff7a59,#e0392b);color:#fff;border:1px solid #fff8;box-shadow:0 0 12px #ff5a3c88;animation:stakepulse 1.2s ease-in-out infinite alternate}
+.stakes.re{background:linear-gradient(#b14cff,#6a1fd0);box-shadow:0 0 14px #a24cffaa}
+.stakes.soft{background:rgba(255,255,255,.14);box-shadow:none;animation:none;font-size:11px}
+@keyframes stakepulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+
+/* Bid / trump / double panels sit ABOVE the hand in the layout, so your cards stay visible */
+.dock{position:relative;left:auto;right:auto;bottom:auto;z-index:5;padding:0 0 4px;margin:0 -6px;flex:none}
+.dock .panel{border-radius:22px;padding:8px 14px 10px}
+.dock .dh{padding-bottom:6px;margin-bottom:4px}
+.dock .dh .av{width:32px;height:32px}
+.dock .ring{width:38px;height:38px;font-size:14px;border-width:2px}
+.dock h3{margin:2px 0 6px;font-size:19px}
+.dock .sub{font-size:12px;line-height:1.3}
+.dock .stepper{margin:2px 0 8px}
+.dock .suits{margin-bottom:8px;gap:8px}
+.dock .suits button{height:50px;font-size:32px}
+.game .hand{flex:none}
+@media (max-height:640px){.dock .dh{display:none}}
+
+/* Joker = no trump */
+.suits{grid-template-columns:repeat(4,1fr)}
+.suits button.joker{grid-column:1/-1;height:auto;min-height:44px;padding:6px 10px;font-size:20px;font-family:var(--head);color:#2b1400;background:linear-gradient(#fff3c4,#ffd23f)}
+.suits button.joker small{display:block;font-family:var(--body);font-size:11px;font-weight:600;opacity:.75;line-height:1.2}
+.dock .suits button.joker{height:auto;font-size:18px}

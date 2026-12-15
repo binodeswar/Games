@@ -9,7 +9,7 @@ different phones. Runs entirely on Cloudflare (Worker + one Durable Object per r
 - **Points**: J = 3, 9 = 2, A = 1, 10 = 1 = 28 on the cards, **+1 for winning the last trick = 29** per hand.
 - **Table size is chosen when the room is created: 4 players** (2 v 2, 6 cards each) **or 6 players** (3 v 3, 4 cards each).
   Partners sit alternately. Empty seats become bots.
-- **Bidding** 14–29, a pass is final. The winner picks the **trump suit in secret**. Everyone can see *who* chose it
+- **Double / Re**: after trump is named, each opponent (in turn, seeing only their first 4 cards) may call **Double** (stakes ×2). The trump-chooser may then answer **Re** (×4) or accept ×2. Both are optional and only possible before the rest of the cards are dealt. Normal hands: bidding team +1/−1. Doubled or re-doubled: the winning team gets +2 (or +4) and the losing team −2 (or −4). **Deal in two steps**: 4 cards each first; bidding and trump happen on those, then the rest are dealt. **Bidding** 16–29, a pass is final. The winner picks the **trump suit in secret** — or the **🃏 Joker** (no trump: the highest card of the suit led wins). Everyone can see *who* chose it
   (gold ring + TRUMP tag on their picture) but not the suit.
 - **Hidden trump**: until it is revealed, trump has no effect – the highest card of the suit led wins.
   A player who **cannot follow suit** gets an **"Ask for trump"** button. Asking reveals the suit to everybody,
